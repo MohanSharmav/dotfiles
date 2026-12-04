@@ -89,7 +89,11 @@ if [[ "$(uname -s)" != "Linux" ]]; then
 fi
 
 if [[ $MODE == auto ]]; then
-	if [[ -n ${DISPLAY:-}${WAYLAND_DISPLAY:-}${XDG_CURRENT_DESKTOP:-} ]]; then
+	# A desktop session now, or a desktop installed (setup run over SSH or from a
+	# console on a desktop machine still needs the clipboard tools and fonts).
+	if [[ -n ${DISPLAY:-}${WAYLAND_DISPLAY:-}${XDG_CURRENT_DESKTOP:-} ]] ||
+		compgen -G "/usr/share/xsessions/*.desktop" >/dev/null ||
+		compgen -G "/usr/share/wayland-sessions/*.desktop" >/dev/null; then
 		MODE=desktop
 	else
 		MODE=server
@@ -108,6 +112,15 @@ APT_PACKAGES=(
 	fontconfig               # fc-list / fc-cache
 	tmux                     # fallback until mise installs the latest
 	libevent-dev libncurses-dev bison pkg-config # needed for mise to build tmux
+	ncurses-term             # terminfo for xterm-kitty, wezterm, ... (tmux over ssh)
+	locales                  # en_US.UTF-8, so icons and … render
+	xdg-utils                # xdg-open: `open` on Linux, gh/git-open browser
+	file less tree rsync     # used by aliases, fzf previews, cpv
+	zstd p7zip-full          # extract / ua plugins, *.tar.zst backups
+	htop                     # aliases (btop/btm come from mise)
+	libnotify-bin            # notify-send: long-command notifications
+	openssh-client           # ssh-agent setup in .zshrc
+	xsel                     # clipboard fallback (ww, pbcopy) when xclip is missing
 )
 APT_DESKTOP_PACKAGES=(
 	xclip wl-clipboard     # tmux/nvim copy to the system clipboard
@@ -165,6 +178,26 @@ step_apt() {
 	fi
 	run_step "apt-get update" as_root env DEBIAN_FRONTEND=noninteractive apt-get update -q || true
 	run_step "apt-get install" as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y -q "${missing[@]}" || true
+}
+
+# en_US.UTF-8 for the prompt's …, Nerd Font icons and nvim (fresh servers
+# often have only C/POSIX).
+step_locale() {
+	section "Locale"
+	if locale -a 2>/dev/null | grep -qiE '^en_US\.utf-?8$'; then
+		log "OK en_US.UTF-8"
+		return 0
+	fi
+	if [[ $DRY_RUN -eq 1 ]]; then
+		printf '[dry-run] locale-gen en_US.UTF-8 && update-locale LANG=en_US.UTF-8\n'
+		return 0
+	fi
+	if have locale-gen && can_sudo; then
+		run_step "locale-gen en_US.UTF-8" as_root locale-gen en_US.UTF-8 || true
+		run_step "update-locale" as_root update-locale LANG=en_US.UTF-8 || true
+	else
+		warn "No en_US.UTF-8 locale and no sudo: symbols may look wrong (ask for: sudo locale-gen en_US.UTF-8)"
+	fi
 }
 
 # Neovim and tmux must work even if mise could not install them (network/TLS
@@ -319,7 +352,7 @@ step_login_shell() {
 # the next time you type `tmux` or `nvim`.
 verify_daily_tools() {
 	local t out
-	for t in zsh tmux nvim git; do
+	for t in zsh tmux nvim git node python3 rg fd fzf bat eza zoxide lazygit gh jq tig difft starship uv bun cargo; do
 		if ! have "$t"; then
 			check "$t" "MISSING"
 			HAD_ERRORS=1
@@ -336,6 +369,24 @@ verify_daily_tools() {
 			HAD_ERRORS=1
 		fi
 	done
+}
+
+# Clipboard and helpers that zsh functions expect (ww, pbcopy, pbpaste, open).
+verify_linux_helpers() {
+	local clip=""
+	have wl-copy && clip+="wl-copy "
+	have xclip && clip+="xclip "
+	have xsel && clip+="xsel "
+	check clipboard "${clip:-none (ww/pbcopy use OSC 52 through the terminal)}"
+	local t miss=""
+	for t in xdg-open tree zstd 7z htop rsync notify-send pv; do
+		have "$t" || miss+="$t "
+	done
+	if [[ -n $miss ]]; then
+		check helpers "MISSING: $miss(apt install needs sudo)"
+	else
+		check helpers "OK xdg-open tree zstd 7z htop rsync notify-send pv"
+	fi
 }
 
 verify_ubuntu() {
@@ -363,6 +414,7 @@ main() {
 	[[ $DRY_RUN -eq 1 ]] && log "Dry run: nothing will be changed"
 
 	step_apt
+	step_locale
 	step_zsh
 	load_path
 
@@ -386,6 +438,7 @@ main() {
 	verify_common
 	verify_ubuntu
 	verify_daily_tools
+	verify_linux_helpers
 	finish
 }
 
