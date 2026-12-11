@@ -539,6 +539,49 @@ __wezterm_user_vars_preexec() {
   __wezterm_set_user_var "WEZTERM_PROG" "$1"
 }
 
+# zsh fast path (speed first). The functions above start about 9 processes on
+# every prompt (id, hostname, base64 x4, subshells), which cost about 15 ms.
+# In zsh: user, host and tmux never change during a session, so the
+# precmd output is built once here, and preexec encodes the command in pure
+# zsh. Drawing a prompt then starts no process.
+if [[ -n "${ZSH_VERSION-}" ]]; then
+  # Base64 of $1 into REPLY, without a subshell or the base64 program.
+  __wezterm_b64() {
+    emulate -L zsh
+    setopt no_multibyte   # work on bytes, so UTF-8 encodes like base64 does
+    local s=$1 t='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/' ch
+    local -i i n=${#s} a b c v
+    REPLY=
+    for (( i = 1; i <= n; i += 3 )); do
+      ch=${s[i]};   a=$(( #ch & 255 ))
+      ch=${s[i+1]}; b=$(( i + 1 <= n ? #ch & 255 : 0 ))
+      ch=${s[i+2]}; c=$(( i + 2 <= n ? #ch & 255 : 0 ))
+      v=$(( (a << 16) | (b << 8) | c ))
+      REPLY+=${t[(v >> 18) + 1]}${t[((v >> 12) & 63) + 1]}
+      (( i + 1 <= n )) && REPLY+=${t[((v >> 6) & 63) + 1]} || REPLY+='='
+      (( i + 2 <= n )) && REPLY+=${t[(v & 63) + 1]} || REPLY+='='
+    done
+  }
+  __wezterm_set_user_var() {
+    local REPLY
+    __wezterm_b64 "$2"
+    if [[ -z "${TMUX-}" ]]; then
+      printf '\033]1337;SetUserVar=%s=%s\007' "$1" "$REPLY"
+    else
+      printf '\033Ptmux;\033\033]1337;SetUserVar=%s=%s\007\033\\' "$1" "$REPLY"
+    fi
+  }
+  # $USERNAME and $HOST are zsh's own variables: no id or hostname needed.
+  __wezterm_user_vars_static=$(
+    __wezterm_set_user_var WEZTERM_PROG ""
+    __wezterm_set_user_var WEZTERM_USER "$USERNAME"
+    __wezterm_set_user_var WEZTERM_IN_TMUX "$([[ -n "${TMUX-}" ]] && echo 1 || echo 0)"
+    __wezterm_set_user_var WEZTERM_HOST "${WEZTERM_HOSTNAME:-$HOST}"
+  )
+  __wezterm_user_vars_precmd() { print -rn -- "$__wezterm_user_vars_static"; }
+  __wezterm_user_vars_preexec() { __wezterm_set_user_var WEZTERM_PROG "$1"; }
+fi
+
 # Register the various functions; take care to perform osc7 after
 # the semantic zones as we don't want to perturb the last command
 # status before we've had a chance to report it to the terminal

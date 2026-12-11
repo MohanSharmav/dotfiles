@@ -160,6 +160,10 @@ ZVM_INIT_MODE=sourcing
 ZVM_ESCAPE_KEYTIMEOUT=0.0
 ZVM_KEYTIMEOUT=0.0
 
+# zsh-autosuggestions re-wraps every widget before each prompt (~9 ms). All
+# widgets exist by the first prompt, so wrap once then (speed first).
+ZSH_AUTOSUGGEST_MANUAL_REBIND=1
+
 # Which plugins would you like to load?
 # Standard plugins can be found in $ZSH/plugins/
 # Custom plugins may be added to $ZSH_CUSTOM/plugins/
