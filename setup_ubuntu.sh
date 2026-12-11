@@ -433,6 +433,7 @@ main() {
 	step_claude
 
 	step_fonts
+	[[ $MODE != desktop ]] || update_terminals || true
 	step_login_shell
 
 	verify_common

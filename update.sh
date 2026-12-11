@@ -197,40 +197,6 @@ update_tmux() {
 	fi
 }
 
-# Make the terminal windows look the same on every machine.
-update_terminals() {
-	section "Terminals"
-	# kitty re-reads kitty.conf on SIGUSR1; WezTerm reloads wezterm.lua by itself.
-	if pgrep -x kitty >/dev/null 2>&1; then
-		run_step "reload kitty config" pkill -USR1 -x kitty || true
-	fi
-	# Ubuntu's default GNOME Terminal: give its default profile the same Monokai
-	# colours and font as kitty/WezTerm, so it matches even without kitty.
-	if have gsettings && have gnome-terminal; then
-		local id path
-		id="$(gsettings get org.gnome.Terminal.ProfilesList default 2>/dev/null | tr -d "'")"
-		if [[ -n $id ]]; then
-			path="org.gnome.Terminal.Legacy.Profile:/org/gnome/terminal/legacy/profiles:/:$id/"
-			local palette="['#272822', '#f92672', '#a6e22e', '#f4bf75', '#66d9ef', '#ae81ff', '#a1efe4', '#f8f8f2', '#75715e', '#f92672', '#a6e22e', '#f4bf75', '#66d9ef', '#ae81ff', '#a1efe4', '#f9f8f5']"
-			if [[ $DRY_RUN -eq 1 ]]; then
-				log "[dry-run] would set GNOME Terminal profile $id to Monokai"
-			else
-				gsettings set "$path" use-theme-colors false
-				gsettings set "$path" background-color '#272822'
-				gsettings set "$path" foreground-color '#f8f8f2'
-				gsettings set "$path" palette "$palette"
-				gsettings set "$path" use-transparent-background false
-				gsettings set "$path" cursor-blink-mode 'off'
-				if fc-list 2>/dev/null | grep -q 'JetBrainsMono Nerd Font'; then
-					gsettings set "$path" use-system-font false
-					gsettings set "$path" font 'JetBrainsMono Nerd Font Mono 13'
-				fi
-				log "GNOME Terminal profile $id set to Monokai"
-			fi
-		fi
-	fi
-}
-
 update_omz() {
 	section "Oh My Zsh"
 	if [[ $SKIP_PLUGINS -eq 0 && -d "$HOME/.oh-my-zsh/.git" ]]; then

@@ -185,11 +185,13 @@ bindkey -M viins '^[[200~' bracketed-paste
 # Grey suggestion while you type, from your history (all terminals share it):
 #  1. history: the LATEST command that starts with what you typed
 #     (newest wins, so re-running a command updates the suggestion)
-#  2. completion: if history has nothing, what Tab would complete
-export ZSH_AUTOSUGGEST_STRATEGY=(history)  # completion strategy is slow on every keypress
+#  2. completion: if history has nothing (new machine, new command), what Tab
+#     would complete: file names, subcommands, options
+export ZSH_AUTOSUGGEST_STRATEGY=(history completion)
 export ZSH_AUTOSUGGEST_BUFFER_MAX_SIZE=100
-# No async: it forks a subshell on every keypress. History-only lookups are fast.
-unset ZSH_AUTOSUGGEST_USE_ASYNC
+# Async: the suggestion is computed in the background, so a slow completion
+# (big repo, network folder) never delays the characters you type.
+export ZSH_AUTOSUGGEST_USE_ASYNC=1
 export ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=#75715e'
 
 # Hook into zsh-vi-mode so keybindings persist after vi-mode initialises
@@ -239,7 +241,8 @@ function zvm_after_init() {
 # Tab-completion lists: files coloured like `ls`, groups with yellow headers,
 # the selected entry highlighted.
 zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS}
-zstyle ':completion:*:descriptions' format '%F{yellow}-- %d --%f'
+# Plain [group] text: fzf-tab prints %F{...} codes literally (it colours groups itself).
+zstyle ':completion:*:descriptions' format '[%d]'
 zstyle ':completion:*:messages' format '%F{magenta}-- %d --%f'
 zstyle ':completion:*:warnings' format '%F{red}-- no matches --%f'
 zstyle ':completion:*:corrections' format '%F{green}-- %d (errors: %e) --%f'
