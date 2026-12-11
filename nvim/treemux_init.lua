@@ -430,9 +430,6 @@ require("lazy").setup({
   },
 })
 
-vim.cmd([[ colorscheme mohan ]])
-vim.o.cursorline = true
-
 -- treemux is run with NVIM_APPNAME=nvim-treemux, thus is not possible to load the config files here.
 -- We add the current script directory to runtimepath and load the modules.
 
@@ -454,6 +451,9 @@ end
 -- Example usage:
 local current_script_directory = get_current_script_dir()
 vim.opt.runtimepath:append(current_script_directory)
+-- colors/mohan.vim lives in this directory, so load the colorscheme only after adding it to the rtp.
+vim.cmd([[ colorscheme mohan ]])
+vim.o.cursorline = true
 -- require("mohan.settings.keychrone_mappings")
 require("mohan.settings.user_keymaps")
 require("mohan.settings.korean_langmap")
