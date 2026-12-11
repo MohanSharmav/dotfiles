@@ -68,6 +68,14 @@ unset MISE_PREFER_OFFLINE
 if [[ $SKIP_GIT -eq 0 && -d "$DOTFILES_DIR/.git" ]]; then
 	say "Switching to main and pulling"
 	git_run() { if [[ $DRY_RUN -eq 1 ]]; then echo "[dry-run] git $*"; else git -C "$DOTFILES_DIR" "$@"; fi; }
+	# mise rewrites its lockfile on each machine (other CPU, newer versions), so
+	# a previous run leaves it changed. When that is the only change, set it
+	# aside (see `git stash list`) so the pull still runs, as update.sh does.
+	if [[ "$(git -C "$DOTFILES_DIR" status --porcelain)" == " M mise-config/mise.lock" ]]; then
+		say "Setting aside this machine's mise.lock changes (git stash)"
+		git_run stash push --quiet -m "migrate: mise.lock" -- mise-config/mise.lock ||
+			warn "Could not stash mise-config/mise.lock."
+	fi
 	if [[ -n "$(git -C "$DOTFILES_DIR" status --porcelain)" ]]; then
 		warn "Uncommitted changes in $DOTFILES_DIR; not switching or pulling. Commit or stash them, then re-run."
 	else
@@ -86,7 +94,10 @@ fi
 # 2. Install and link everything for this OS.
 say "Running $(basename "$SETUP") ${SETUP_ARGS[*]:-}"
 # ${a[@]+...}: an empty array is "unbound" under set -u in macOS bash 3.2.
-"$SETUP" ${SETUP_ARGS[@]+"${SETUP_ARGS[@]}"}
+# A warning in setup (e.g. one tool failed to install) must not skip step 3,
+# so its status is reported at the end instead of stopping here.
+SETUP_STATUS=0
+"$SETUP" ${SETUP_ARGS[@]+"${SETUP_ARGS[@]}"} || SETUP_STATUS=$?
 
 # 3. Pin plugins to the lockfile, clean leftovers, apply the terminal theme.
 UPDATE_ARGS=(--skip-git)
@@ -95,4 +106,8 @@ UPDATE_ARGS=(--skip-git)
 say "Finishing with update.sh ${UPDATE_ARGS[*]}"
 "$DOTFILES_DIR/update.sh" "${UPDATE_ARGS[@]}" || warn "update.sh reported problems (see above)."
 
+if [[ $SETUP_STATUS -ne 0 ]]; then
+	warn "$(basename "$SETUP") finished with warnings (exit $SETUP_STATUS); see above, fix them and re-run (every step is idempotent)."
+	exit "$SETUP_STATUS"
+fi
 say "Done. Open a new terminal (or run: exec zsh) and restart Neovim and tmux."
