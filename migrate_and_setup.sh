@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # One command for any machine (macOS or Ubuntu/Debian) to end up looking and
 # behaving exactly like the others:
-#   1. switch this checkout to master and pull (skipped offline / --skip-git)
+#   1. switch this checkout to main and pull (skipped offline / --skip-git)
 #   2. migrate existing configs (backed up to ~/.dotfiles_backup_<time>) and
 #      install everything with this OS's setup script:
 #        macOS          -> setup_mac.sh     (e.g. --with-wm)
@@ -66,7 +66,7 @@ unset MISE_PREFER_OFFLINE
 
 # 1. Same commit as every other machine.
 if [[ $SKIP_GIT -eq 0 && -d "$DOTFILES_DIR/.git" ]]; then
-	say "Switching to master and pulling"
+	say "Switching to main and pulling"
 	git_run() { if [[ $DRY_RUN -eq 1 ]]; then echo "[dry-run] git $*"; else git -C "$DOTFILES_DIR" "$@"; fi; }
 	if [[ -n "$(git -C "$DOTFILES_DIR" status --porcelain)" ]]; then
 		warn "Uncommitted changes in $DOTFILES_DIR; not switching or pulling. Commit or stash them, then re-run."
@@ -75,10 +75,10 @@ if [[ $SKIP_GIT -eq 0 && -d "$DOTFILES_DIR/.git" ]]; then
 		if ! git_run fetch --quiet origin; then
 			warn "git fetch failed (network/TLS?). Continuing with the local copy."
 		fi
-		if [[ $cur != master ]]; then
-			git_run checkout --quiet master || warn "Could not switch from '$cur' to master."
+		if [[ $cur != main ]]; then
+			git_run checkout --quiet main || warn "Could not switch from '$cur' to main."
 		fi
-		git_run pull --ff-only --quiet origin master || warn "git pull failed; continuing with the local copy."
+		git_run pull --ff-only --quiet origin main || warn "git pull failed; continuing with the local copy."
 		say "At $(git -C "$DOTFILES_DIR" log -1 --format='%h %s')"
 	fi
 fi

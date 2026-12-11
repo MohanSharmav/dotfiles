@@ -89,14 +89,14 @@ update_git_repo() {
 		stashed=1
 	fi
 
-	# Every machine follows master unless a tag/branch is named, so all of them
+	# Every machine follows main unless a tag/branch is named, so all of them
 	# look the same (a machine left on an old feature branch looked different).
 	if [[ -z $REF ]]; then
 		local cur
 		cur="$(git -C "$DOTFILES_DIR" rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
-		if [[ $cur != master ]]; then
-			log "On '$cur'; switching to master so this machine matches the others"
-			REF=master
+		if [[ $cur != main ]]; then
+			log "On '$cur'; switching to main so this machine matches the others"
+			REF=main
 		fi
 	fi
 	if [[ -n $REF ]]; then
