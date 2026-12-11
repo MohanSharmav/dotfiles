@@ -30,3 +30,10 @@ alias ns='nvidia-smi'
 alias rb='gio trash'
 
 alias fx='fnox exec --'   # fx python script.py, fx uvx llm, ...
+
+# One-letter shortcuts, either case. They are part of the repo, so every machine
+# gets them from setup / update. Tab completion works through them.
+# (`d` replaces Oh My Zsh's directory-stack list; `dirs -v` still shows it.)
+alias g=git G=git
+alias d=docker D=docker
+alias k=kubectl K=kubectl
