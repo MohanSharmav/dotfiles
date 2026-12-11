@@ -247,24 +247,55 @@ bindkey '^[OC' forward-char
 # bindkey '^[[A' history-substring-search-up
 # bindkey '^[[B' history-substring-search-down
 
-# Plain built-in prompt: no icons, no extra process per prompt (speed first).
+# Built-in prompt: folder + git branch, no extra process per prompt (speed first).
 # Set USE_STARSHIP=1 before this line to get the old Starship prompt back.
 if [[ -n $USE_STARSHIP ]] && (( $+commands[starship] )); then
 	eval "$(starship init zsh)"
 else
-	# Same as the default zsh prompt that git_nvim_tmux_config uses (it ships no
-	# prompt config): user@host, then only the current folder name, then %.
-	# Light green user@host, light blue folder (bright on a dark theme). Colours
-	# are built into zsh: no extra process, no speed cost.
-	# user and host are cut to 6 characters (…) to keep the prompt short;
-	# the current folder is always shown in full.
-	# Terminals with only 8/16 colours (plain xterm, some SSH/console) can't show
-	# colour 120/117, so fall back to bright green/cyan there.
+	# Two lines:
+	#    ~/Developer/family_accounting_agent    main
+	#   ❯ your command          (❯ green after success, red after a failed command)
+	# Folder = blue block, branch = purple block (only inside a git repo).
+	# Speed: pure zsh. The branch is read straight from .git/HEAD ($(<file) does
+	# not fork), so drawing the prompt starts no process at all, not even git.
+	_prompt_git_branch() {
+		_prompt_branch= _prompt_git=
+		local dir=$PWD git head
+		while :; do
+			git=$dir/.git
+			if [[ -d $git ]]; then
+				break
+			elif [[ -f $git ]]; then                # worktree / submodule
+				head=$(<$git); git=${head#gitdir: }
+				[[ $git == /* ]] || git=$dir/$git
+				break
+			fi
+			[[ -z $dir || $dir == / ]] && return
+			dir=${dir:h}
+		done
+		[[ -r $git/HEAD ]] || return
+		head=$(<$git/HEAD)
+		if [[ $head == 'ref: refs/heads/'* ]]; then
+			_prompt_branch=${head#ref: refs/heads/}
+		else
+			_prompt_branch=${head[1,7]}               # detached HEAD: short hash
+		fi
+		_prompt_branch=${_prompt_branch//\%/%%}       # keep % literal in the prompt
+		_prompt_git=" %K{$_c_git}%F{$_c_fg} $_prompt_branch %f%k"
+	}
+	autoload -Uz add-zsh-hook
+	add-zsh-hook precmd _prompt_git_branch
+	setopt prompt_subst
+
+	# 256 colours: blue 33, purple 99, green 78, red 203. 8-colour terminals: basic ones.
 	if (( ${terminfo[colors]:-8} >= 256 )); then
-		PROMPT='%B%F{120}%6>…>%n%>>@%6>…>%m%>>%f %F{117}%1~%f%b %# '
+		_c_dir=33 _c_git=99 _c_ok=78 _c_err=203 _c_fg=15
 	else
-		PROMPT='%B%F{green}%6>…>%n%>>@%6>…>%m%>>%f %F{cyan}%1~%f%b %# '
+		_c_dir=blue _c_git=magenta _c_ok=green _c_err=red _c_fg=white
 	fi
+	# Folder: full path from ~, or …/last 3 folders when deeper than that.
+	PROMPT="%B%K{$_c_dir}%F{$_c_fg} %(4~|…/%3~|%~) %f%k"'${_prompt_git}'
+	PROMPT+=$'%b\n'"%B%(?.%F{$_c_ok}.%F{$_c_err})❯%f%b "
 	RPROMPT=''
 fi
 

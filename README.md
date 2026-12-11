@@ -54,7 +54,7 @@ Modern Neovim, Tmux, Git, Zsh, Terminal, and macOS/Linux window-management confi
 
 ### Zsh (`oh-my-zsh/`)
 
-- Prompt: [Starship](https://starship.rs) + completions + autosuggestions (`Ctrl+s`) + syntax highlighting + vi-mode
+- Prompt: built-in two-line prompt (folder + git branch, no extra process; `USE_STARSHIP=1` for [Starship](https://starship.rs)) + completions + autosuggestions (`Ctrl+s`) + syntax highlighting + vi-mode
 - Fuzzy finder ([fzf](https://github.com/junegunn/fzf)): `Ctrl+t` (file), `Alt+c` (dir), `Ctrl+r` (history)
 - Smart `cd` ([zoxide](https://github.com/ajeetdsouza/zoxide)): `z <partial-dir>` (e.g. `z dot`)
 - Prompt jumps (OSC 133): `Ctrl+Alt+k/j` in Tmux, `Shift+Up/Down` outside Tmux

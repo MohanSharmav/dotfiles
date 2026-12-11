@@ -1,6 +1,6 @@
 # Zsh & Oh My Zsh Config
 
-Local, rootless Zsh setup with Starship prompt, `fzf`, `fzf-tab`, `zoxide`, `zsh-vi-mode`, `zsh-autosuggestions`, and OSC 52 clipboard utilities.
+Local, rootless Zsh setup with a fast built-in prompt (folder + git branch; Starship optional), `fzf`, `fzf-tab`, `zoxide`, `zsh-vi-mode`, `zsh-autosuggestions`, and OSC 52 clipboard utilities.
 
 > Built to install cleanly without `sudo` (works identically on macOS and remote Linux SSH servers).  
 > Complete alphabetical reference of every custom function: [../docs/FUNCTIONS.md](../docs/FUNCTIONS.md)
