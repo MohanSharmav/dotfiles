@@ -72,6 +72,12 @@ update_git_repo() {
 		return 0
 	fi
 
+	# mise rewrites its lockfile on each machine (other CPU, newer versions). When
+	# that is the only change, set it aside (see `git stash list`) so the pull runs.
+	if [[ "$(git -C "$DOTFILES_DIR" status --porcelain 2>/dev/null || true)" == " M mise-config/mise.lock" ]]; then
+		run_step "git stash mise.lock" git -C "$DOTFILES_DIR" stash push --quiet -m "dotupdate: mise.lock" -- mise-config/mise.lock || true
+	fi
+
 	local stashed=0
 	if [[ -n "$(git -C "$DOTFILES_DIR" status --porcelain 2>/dev/null || true)" ]]; then
 		if [[ $FORCE_STASH -eq 0 ]]; then
