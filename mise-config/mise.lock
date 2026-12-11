@@ -2540,9 +2540,9 @@ url = "https://github.com/bootandy/dust/releases/download/v1.2.5/dust-v1.2.5-x86
 url_api = "https://api.github.com/repos/bootandy/dust/releases/assets/521291194"
 
 [tools.dust."platforms.macos-arm64"]
-checksum = "sha256:29566236d7a5e2afbc3fcf2d365845a4eaf0fc969a4ed9f8b878bc1a4fc7d2b8"
-url = "https://github.com/bootandy/dust/releases/download/v1.2.5/dust-v1.2.5-x86_64-apple-darwin.tar.gz"
-url_api = "https://api.github.com/repos/bootandy/dust/releases/assets/521290141"
+checksum = "sha256:7f17449fecff70cce61e6060fac490dfe66b1b40ee1639bc1f72d121b846e364"
+url = "https://github.com/bootandy/dust/releases/download/v1.2.5/dust-v1.2.5-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/bootandy/dust/releases/assets/521290162"
 
 [[tools.fd]]
 version = "10.5.0"
