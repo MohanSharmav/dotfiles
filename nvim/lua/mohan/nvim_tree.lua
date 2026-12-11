@@ -72,15 +72,8 @@ nvim_tree.setup({
           symlink = "",
           symlink_open = "",
         },
-        git = {
-          unstaged = "",
-          staged = "S",
-          unmerged = "",
-          renamed = "➜",
-          untracked = "U",
-          deleted = "",
-          ignored = "◌",
-        },
+        -- No `git` table: nvim-tree's own git marks, as in git_nvim_tmux_config:
+        -- ✗ modified, ✓ staged, ★ untracked, ➜ renamed, ◌ ignored.
       },
     },
   },
@@ -98,8 +91,15 @@ nvim_tree.setup({
     width = 40, -- as in git_nvim_tmux_config
     side = "left",
   },
+  git = {
+    -- As in git_nvim_tmux_config: a folder shows its git mark only while closed.
+    show_on_open_dirs = false,
+  },
   filters = {
-    custom = { ".git" },
+    git_ignored = false, -- as in git_nvim_tmux_config: gitignored files show, marked ◌
+    -- Patterns are vim regexes matched against the name and the path, so ".git"
+    -- also hid .gitignore, .github/ and every path containing "/git".
+    custom = { "^\\.git$" },
   },
 })
 

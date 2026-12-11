@@ -142,15 +142,8 @@ require("lazy").setup({
                 symlink = "",
                 symlink_open = "",
               },
-              git = {
-                unstaged = "",
-                staged = "S",
-                unmerged = "",
-                renamed = "➜",
-                untracked = "U",
-                deleted = "",
-                ignored = "◌",
-              },
+              -- No `git` table: nvim-tree's own git marks, as in git_nvim_tmux_config:
+              -- ✗ modified, ✓ staged, ★ untracked, ➜ renamed, ◌ ignored.
             },
           },
         },
@@ -169,7 +162,7 @@ require("lazy").setup({
           side = "left",
         },
         filters = {
-          custom = { ".git" },
+          custom = { "^\\.git$" }, -- only the .git folder (".git" as a regex also hid .gitignore, .github/, ...)
         },
       })
     end,

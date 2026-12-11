@@ -1,5 +1,17 @@
+-- Signs look like vim-gitgutter in git_nvim_tmux_config: + added, M modified,
+-- _ deleted. Their colours are set in the gitsigns spec in lazy.lua.
+local signs = {
+  add = { text = "+" },
+  change = { text = "M" },
+  delete = { text = "_" },
+  topdelete = { text = "‾" },
+  changedelete = { text = "M" },
+  untracked = { text = "+" },
+}
+
 return {
-  numhl = true,
+  signs = signs,
+  signs_staged = signs,
   on_attach = function(bufnr)
     local gs = package.loaded.gitsigns
     local repeat_move = require("repeatable_move")

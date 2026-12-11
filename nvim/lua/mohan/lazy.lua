@@ -1154,6 +1154,22 @@ local spec = {
     "lewis6991/gitsigns.nvim",
     event = { "BufReadPre", "BufNewFile" },
     opts = require("mohan.gitsigns_opts"),
+    config = function(_, opts)
+      require("gitsigns").setup(opts)
+      -- vim-gitgutter colours from git_nvim_tmux_config: bold yellow for added and
+      -- modified lines, bold red for deleted. Set here, after loading, because
+      -- monokai-pro applies its own gitsigns colours when the plugin loads.
+      local function set_sign_colors()
+        vim.api.nvim_set_hl(0, "GitSignsAdd", { fg = "Yellow", bold = true })
+        vim.api.nvim_set_hl(0, "GitSignsChange", { fg = "Yellow", bold = true })
+        vim.api.nvim_set_hl(0, "GitSignsDelete", { fg = "Red", bold = true })
+      end
+      set_sign_colors()
+      vim.api.nvim_create_autocmd("ColorScheme", {
+        group = vim.api.nvim_create_augroup("gitsigns_gitgutter_colors", { clear = true }),
+        callback = set_sign_colors,
+      })
+    end,
     -- add at least one keys so that which-key can register the leader key
     keys = {
       {
