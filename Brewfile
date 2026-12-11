@@ -21,6 +21,15 @@ brew "pv"      # archive/transfer progress in Zsh helpers
 brew "chafa"   # fzf/fzf-tab and Yazi image previews
 brew "poppler" # pdftoppm: Yazi and fzf-tab PDF previews
 
+# Docker without Docker Desktop: the CLI plus Colima, a small VM that runs only
+# after `colima start`. Skipped on machines that already have Docker Desktop.
+unless File.exist?("/Applications/Docker.app")
+  brew "colima"
+  brew "docker"
+  brew "docker-compose"
+  brew "docker-buildx"
+end
+
 # Terminal and fonts (kitty/kitty.conf, nvim icons, the prompt).
 cask "kitty"
 cask "font-jetbrains-mono-nerd-font"

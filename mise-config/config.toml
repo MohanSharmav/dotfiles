@@ -28,6 +28,7 @@ zoxide = "latest"
 coreutils = { version = "latest", os = ["macos"] }
 
 # Standalone CLI apps from the former app installer.
+kubectl = "latest" # k / K aliases
 gh = "latest" # Zsh gh plugin and GitHub helper functions
 jq = "latest" # Zsh license/GitHub helpers and window-manager scripts
 lazygit = "latest" # Interactive Git UI

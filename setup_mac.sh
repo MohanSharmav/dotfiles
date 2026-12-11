@@ -162,6 +162,27 @@ step_hammerspoon_config() {
 }
 
 # Start the window-manager stack once; each starts at login from then on.
+# Let `docker compose` and `docker buildx` find Homebrew's plugins.
+step_docker() {
+	section "Docker"
+	if [[ -d /Applications/Docker.app ]]; then
+		log "OK Docker Desktop"
+		return 0
+	fi
+	local p src
+	for p in docker-compose docker-buildx; do
+		src="$(brew --prefix 2>/dev/null)/opt/$p/bin/$p"
+		[[ -x $src ]] || continue
+		run_cmd mkdir -p "$HOME/.docker/cli-plugins"
+		run_cmd ln -sfn "$src" "$HOME/.docker/cli-plugins/$p"
+	done
+	if have docker; then
+		log "OK $(docker --version); run 'colima start' before using containers"
+	else
+		warn "docker not installed (see the brew bundle output above)"
+	fi
+}
+
 step_window_manager() {
 	step_hammerspoon_config
 	[[ $WITH_WM -eq 1 ]] || return 0
@@ -251,12 +272,18 @@ main() {
 	step_tmux
 	step_terminfo
 	step_claude
+	step_docker
+	step_completions
 
 	step_window_manager
 	step_terminal_app
 
 	verify_common
 	verify_mac
+	local t
+	for t in docker kubectl; do
+		if have "$t"; then check tool "$t OK"; else check tool "$t NOT ON PATH"; fi
+	done
 	finish
 }
 

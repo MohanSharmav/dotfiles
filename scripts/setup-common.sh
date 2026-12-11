@@ -358,6 +358,29 @@ step_tmux() {
 	fi
 }
 
+# Tab completion for docker and kubectl (and so for d/D and k/K), written once to
+# ~/.zfunc (on fpath in .zshrc): nothing is generated while a shell starts.
+step_completions() {
+	section "docker/kubectl completion"
+	local tool tmp
+	for tool in docker kubectl; do
+		have "$tool" || continue
+		if [[ $DRY_RUN -eq 1 ]]; then
+			printf '[dry-run] %s completion zsh > ~/.zfunc/_%s\n' "$tool" "$tool"
+			continue
+		fi
+		mkdir -p "$HOME/.zfunc"
+		tmp="$(mktemp)"
+		# Old docker versions have no `completion`; their package ships its own.
+		if "$tool" completion zsh >"$tmp" 2>/dev/null && grep -q compdef "$tmp"; then
+			mv "$tmp" "$HOME/.zfunc/_$tool"
+			log "OK $tool"
+		else
+			rm -f "$tmp"
+		fi
+	done
+}
+
 # terminfo entries so TERM=xterm-kitty / wezterm / xterm-ghostty work in every
 # program, including inside tmux (default-terminal is ${TERM}).
 step_terminfo() {

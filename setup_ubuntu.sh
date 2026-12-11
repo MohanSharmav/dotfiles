@@ -180,6 +180,41 @@ step_apt() {
 	run_step "apt-get install" as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y -q "${missing[@]}" || true
 }
 
+# Docker engine from Ubuntu's own repository. Separate from the apt list above
+# so that a package name missing on some release can't block everything else.
+step_docker() {
+	section "Docker"
+	if have docker; then
+		log "OK $(docker --version)"
+		return 0
+	fi
+	if [[ $SKIP_NETWORK -eq 1 || $NO_APT -eq 1 ]] || ! have apt-get; then
+		log "Skipped (needs apt and network)"
+		return 0
+	fi
+	if [[ $DRY_RUN -eq 1 ]]; then
+		printf '[dry-run] apt-get install -y docker.io docker-compose-v2 docker-buildx; usermod -aG docker %s\n' "$USER"
+		return 0
+	fi
+	if ! can_sudo; then
+		warn "No sudo: ask an admin for 'sudo apt install docker.io'"
+		return 0
+	fi
+	run_step "apt-get install docker.io" as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y -q docker.io || return 0
+	local pkg
+	for pkg in docker-compose-v2 docker-buildx; do
+		as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y -q "$pkg" ||
+			warn "$pkg is not available on this release"
+	done
+	# docker without sudo (this group is root-equivalent).
+	[[ $EUID -eq 0 ]] || run_step "add $USER to the docker group" as_root usermod -aG docker "$USER" || true
+	# Start the daemon on first use (docker.socket), not at every boot.
+	if have systemctl && systemctl is-enabled docker.socket >/dev/null 2>&1; then
+		as_root systemctl disable --quiet docker.service || true
+	fi
+	log "Log out and back in once so 'docker' works without sudo"
+}
+
 # en_US.UTF-8 for the prompt's …, Nerd Font icons and nvim (fresh servers
 # often have only C/POSIX).
 step_locale() {
@@ -352,7 +387,7 @@ step_login_shell() {
 # the next time you type `tmux` or `nvim`.
 verify_daily_tools() {
 	local t out
-	for t in zsh tmux nvim git node python3 rg fd fzf bat eza zoxide lazygit gh jq tig difft starship uv bun cargo; do
+	for t in zsh tmux nvim git node python3 rg fd fzf bat eza zoxide lazygit gh jq tig difft starship uv bun cargo docker kubectl; do
 		if ! have "$t"; then
 			check "$t" "MISSING"
 			HAD_ERRORS=1
@@ -360,6 +395,7 @@ verify_daily_tools() {
 		fi
 		case $t in
 		tmux) out="$(tmux -V 2>&1)" ;;
+		kubectl) out="$(kubectl version --client 2>&1 | head -1)" ;;
 		*) out="$("$t" --version 2>&1 | head -1)" ;;
 		esac
 		if [[ $? -eq 0 && -n $out && $out != *ERROR* ]]; then
@@ -425,12 +461,14 @@ main() {
 	step_mise
 	step_essentials
 	step_extras
+	step_docker
 	step_submodules
 	step_rust
 	step_nvim
 	step_tmux
 	step_terminfo
 	step_claude
+	step_completions
 
 	step_fonts
 	[[ $MODE != desktop ]] || update_terminals || true
